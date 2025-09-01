@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Calculator Tests</title>
+  <script src="https://unpkg.com/decimal.js@10.4.3/decimal.min.js"></script>
+  <script src="script.js"></script>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto;margin:18px}
+    .pass{color:green} .fail{color:red}
+    table{border-collapse:collapse;width:100%;max-width:800px}
+    td,th{padding:8px;border:1px solid #ddd}
+  </style>
+</head>
+<body>
+  <h1>Calculator Test Runner</h1>
+  <table id="results">
+    <thead><tr><th>Test</th><th>Expression</th><th>Expected</th><th>Got</th><th>Status</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const tests = [
+      {expr:'2+3*4', expected:'14'},
+      {expr:'(2+3)*4', expected:'20'},
+      {expr:'10/2+7', expected:'12'},
+      {expr:'5%', expected:'0.05'},
+      {expr:'3.5+2.25', expected:'5.75'},
+      {expr:'-5+3', expected:'-2'},
+      {expr:'5/0', expected:'Error'}, // should produce error
+      {expr:'0.1+0.2', expected:'0.3'}, // Decimal should handle precision
+      {expr:'9999999999999999999*9999999999999999999', expected:null}, // huge -> we just check it's finite
+    ];
+
+    function appendRow(test, got, ok) {
+      const tbody = document.querySelector('#results tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${ok ? '<span class="pass">PASS</span>' : '<span class="fail">FAIL</span>'}</td>
+        <td><code>${test.expr}</code></td>
+        <td>${test.expected === null ? 'finite' : test.expected}</td>
+        <td>${got}</td>
+        <td>${ok ? 'OK' : 'BAD'}</td>`;
+      tbody.appendChild(tr);
+    }
+
+    (async function run() {
+      for (const t of tests) {
+        try {
+          const got = window.calc.evaluateExpression(t.expr);
+          if (t.expected === null) {
+            appendRow(t, got, isFinite(Number(got)));
+          } else {
+            // numeric check using Decimal to avoid tiny format differences
+            const ok = (new Decimal(got).equals(new Decimal(t.expected)));
+            appendRow(t, got, ok);
+          }
+        } catch (e) {
+          appendRow(t, e.message || 'Error', t.expected === 'Error');
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
